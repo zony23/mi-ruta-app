@@ -11,14 +11,13 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Extraer proyecto Mi Ruta
+      - name: Extraer proyecto
         run: |
-          unzip -o mi_ruta_prototipo_inicial.zip -d /tmp/mi_ruta
+          unzip -o mi_ruta_mapa_gps.zip -d /tmp/mi_ruta
           cp -R /tmp/mi_ruta/mi_ruta_flutter/. .
 
       - name: Instalar Flutter
@@ -28,6 +27,24 @@ jobs:
 
       - name: Preparar Android
         run: flutter create --platforms=android .
+
+      - name: Configurar permisos GPS
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          permissions = [
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_COARSE_LOCATION",
+            "android.permission.ACCESS_FINE_LOCATION"
+          ]
+          for permission in permissions:
+            tag = f'<uses-permission android:name="{permission}" />'
+            if tag not in s:
+              s = s.replace("<application", f"    {tag}\n    <application", 1)
+          p.write_text(s)
+          PY
 
       - name: Instalar dependencias
         run: flutter pub get
